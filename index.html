@@ -170,7 +170,10 @@ dialog.narrow{width:min(460px,calc(100% - 24px))}
 pre.ocr{white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:200px;overflow:auto;margin:8px 0 0}
 .rw{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}
 .c-cod{grid-column:span 2}.c-nome{grid-column:span 5}.c-qta{grid-column:span 2}.c-pz{grid-column:span 2}
-.c-um{grid-column:span 2}.c-vol{grid-column:span 2}.c-prz{grid-column:span 2}.c-lot{grid-column:span 3}.c-scad{grid-column:span 3}
+.c-um{grid-column:span 2}.c-vol{grid-column:span 2}.c-prz{grid-column:span 2}.c-lot{grid-column:span 2}.c-scad{grid-column:span 2}.c-cat{grid-column:span 2}
+.grp{padding:10px 14px 4px;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}.grp small{color:var(--muted);font-weight:500}
+.bars{display:flex;align-items:flex-end;gap:6px;height:190px;overflow-x:auto;padding-top:18px}.bar{flex:1 0 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.bar i{display:block;width:70%;max-width:42px;background:var(--accent);border-radius:5px 5px 0 0}.bar .bl{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}.bar .bv{font-size:10px;color:var(--muted);white-space:nowrap;margin-bottom:2px}
 .rw .rm{grid-column:span 1;height:44px;border:1.5px solid var(--line);border-radius:9px;background:var(--field);cursor:pointer;color:var(--bad)}
 .rw .hint{grid-column:1/-1;font-size:13px;color:var(--muted)}
 .rw .hint.warn{color:var(--warn);font-weight:500}
@@ -211,7 +214,7 @@ pre.ocr{white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace
   .db{flex:1}
   .c-cod{grid-column:span 12;order:1}.c-nome{grid-column:span 12;order:2}.c-um{grid-column:span 5;order:5}.c-vol{grid-column:span 7;order:5}
   .c-qta{grid-column:span 6;order:3}.c-pz{grid-column:span 6;order:4}
-  .c-prz{grid-column:span 5;order:6}.c-lot{grid-column:span 7;order:7}.c-d{grid-column:span 6;order:7}.c-scad{grid-column:span 9;order:8}
+  .c-prz{grid-column:span 5;order:6}.c-cat{grid-column:span 7;order:6}.c-lot{grid-column:span 7;order:7}.c-d{grid-column:span 6;order:7}.c-scad{grid-column:span 9;order:8}
   .logo{height:30px}.top-in{gap:8px}
   .sedi{gap:5px;padding:0 12px 10px}.sedi button{flex:1 1 auto;font-size:13.5px;padding:4px 6px;gap:5px}.sedi button svg{width:16px;height:16px}
   .rw .rm{grid-column:span 3;order:9}.rw .hint{order:10}
@@ -254,7 +257,7 @@ pre.ocr{white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace
         <a href="#pulizie" data-bar>Pulizie <small>schede e registro</small></a>
         <a href="#nonconformita" data-bar>Non conformità</a>
         <hr>
-        <a href="#cassa" data-bar>Cassa <small>vendite e listino</small></a>
+        <a href="#cassa" data-bar>Cassa <small>incassi e statistiche</small></a>
         <hr>
         <a href="#carichi">Carichi <small>ricezione merci</small></a>
         <a href="#scarichi">Scarichi <small>uscite</small></a>
@@ -352,6 +355,8 @@ const CAUSALI = [ "Vendita / consumo", "Rottura", "Scaduto", "Reso a fornitore",
 const NC_TIPI = [ "Prodotto scaduto", "Temperatura fuori norma", "Merce non conforme alla ricezione", "Pulizia non eseguita", "Attrezzatura guasta", "Altro" ];
 
 const TURNI = [ "mattina", "sera" ];
+
+const CAT_MAG = [ "Alcolici", "Analcolici", "Cibo" ];
 
 const FREQ = {
   giornaliera: {
@@ -492,14 +497,14 @@ let _cost = null;
 function artCost(code) {
   if (!_cost) {
     _cost = new Map;
-    for (const mv of [ ...A.movimenti ].filter((m => m.tipo === "carico")).sort(((a, b) => (a.data || "").localeCompare(b.data || "") || (a.creato || "").localeCompare(b.creato || "")))) for (const r of mv.righe || []) if (num(r.prezzo) > 0) _cost.set(key(r.codice), num(r.prezzo) / rowPz(r));
+    for (const mv of [ ...A.movimenti ].filter((m => m.tipo === "carico")).sort(((a, b) => (a.data || "").localeCompare(b.data || "") || (a.creato || "").localeCompare(b.creato || "")))) for (const r of mv.righe || []) if (num(r.prezzo) > 0) _cost.set(key(r.codice), r.pp ? num(r.prezzo) : num(r.prezzo) / rowPz(r));
   }
   return _cost.get(key(code)) || 0;
 }
 
-const COLLS = [ "articoli", "movimenti", "fornitori", "attivita", "registro", "attrezzature", "temperature", "nc", "prodotti" ];
+const COLLS = [ "articoli", "movimenti", "fornitori", "attivita", "registro", "attrezzature", "temperature", "nc", "prodotti", "incassi" ];
 
-const SCOPED = [ "attivita", "registro", "attrezzature", "temperature", "nc" ];
+const SCOPED = [ "attivita", "registro", "attrezzature", "temperature", "nc", "incassi" ];
 
 const SEDE_IDS = [ "sb", "cal" ];
 
@@ -1465,7 +1470,9 @@ function lots() {
 
 const lotPill = l => l.stato === "chiuso" ? `<span class="pill info">Chiuso</span>` : l.stato === "scaduto" ? `<span class="pill esaurito">Scaduto</span>` : l.stato === "vicino" ? `<span class="pill basso">${l.gg === 0 ? "Scade oggi" : l.gg + " gg"}</span>` : `<span class="pill ok">${l.gg} gg</span>`;
 
-const movVal = mv => (mv.righe || []).reduce(((s, r) => s + num(r.qta) * num(r.prezzo)), 0);
+const rowVal = r => r.pp ? num(r.prezzo) * rowQty(r) : num(r.qta) * num(r.prezzo);
+
+const movVal = mv => (mv.righe || []).reduce(((s, r) => s + rowVal(r)), 0);
 
 const fornName = id => (S.fornitori.find((f => f.id === id)) || {}).nome || "";
 
@@ -1481,15 +1488,30 @@ const tempOk = (a, v) => (!hasNum(a.min) || v >= num(a.min)) && (!hasNum(a.max) 
 
 const tempRange = a => hasNum(a.min) && hasNum(a.max) ? `da ${nf.format(num(a.min))} a ${nf.format(num(a.max))} °C` : hasNum(a.max) ? `max ${nf.format(num(a.max))} °C` : hasNum(a.min) ? `min ${nf.format(num(a.min))} °C` : "nessun limite";
 
-const tempOf = (attId, data, turno) => S.temperature.find((t => t.attId === attId && t.data === data && t.turno === turno));
+function weekOf(day) {
+  const d = new Date(day + "T00:00"), dw = (d.getDay() + 6) % 7, a = new Date(d);
+  a.setDate(d.getDate() - dw);
+  const b = new Date(a);
+  b.setDate(a.getDate() + 6);
+  return [ iso(a), iso(b) ];
+}
+
+const weekLabel = day => {
+  const [a, b] = weekOf(day);
+  return "settimana dal " + fmtDate(a).slice(0, 5) + " al " + fmtDate(b);
+};
+
+const tempAtt = () => S.attrezzature.filter((a => !a.noTemp));
+
+const tempWeek = (attId, day) => {
+  const [a, b] = weekOf(day);
+  return S.temperature.filter((t => t.attId === attId && t.data >= a && t.data <= b)).sort(((x, y) => (y.data + (y.ora || "")).localeCompare(x.data + (x.ora || ""))))[0];
+};
 
 function tempMissing(day) {
-  const out = [];
-  for (const a of S.attrezzature) for (const t of TURNI) if (!tempOf(a.id, day, t)) out.push({
-    a: a,
-    turno: t
-  });
-  return out;
+  return tempAtt().filter((a => !tempWeek(a.id, day))).map((a => ({
+    a: a
+  })));
 }
 
 function pulStatus(day) {
@@ -1513,6 +1535,7 @@ function pulStatus(day) {
 const UI = {
   pag: {
     stato: "dapagare",
+    vista: "forn",
     periodo: "tutto",
     from: "",
     to: ""
@@ -1523,9 +1546,7 @@ const UI = {
     to: ""
   },
   cas: {
-    tab: "vendi",
-    cat: "",
-    periodo: "oggi",
+    periodo: "mese",
     from: "",
     to: ""
   },
@@ -1540,7 +1561,8 @@ const UI = {
   mag: {
     tab: "giacenze",
     q: "",
-    stato: "tutti"
+    stato: "tutti",
+    cat: ""
   },
   forn: {
     q: ""
@@ -1682,6 +1704,7 @@ const blankRow = () => ({
   pz: "",
   vol: "",
   unita: "pz",
+  categoria: "",
   prezzo: "",
   lotto: "",
   scadenza: "",
@@ -1719,6 +1742,8 @@ function openMov(tipo, mv, rows, opts) {
       } : {},
       pz: rowPz(r) > 1 ? rowPz(r) : "",
       vol: num(r.vol) > 0 ? num(r.vol) : a && a.vol > 0 ? a.vol : "",
+      categoria: r.categoria || (a ? a.categoria : "") || "",
+      prezzo: r.pp || !num(r.prezzo) ? r.prezzo : Math.round(num(r.prezzo) / rowPz(r) * 1e4) / 1e4,
       pzAuto: false,
       volAuto: false
     };
@@ -1870,7 +1895,7 @@ function renderRows() {
     rowsTot();
     return;
   }
-  $("#rows").innerHTML = F.righe.map(((r, i) => `<div class="rw${car ? "" : " nop"}" data-i="${i}">\n    <label class="fl c-cod">Codice<input id="r${i}cod" data-r="codice" list="codici" value="${esc(r.codice)}" autocomplete="off" autocapitalize="characters"></label>\n    <label class="fl c-nome">Articolo<input id="r${i}nome" data-r="nome" value="${esc(r.nome)}" autocomplete="off" placeholder="Es. Prosecco 6x0,75, Tramezzini conf. 10, Caffè 1 kg"></label>\n    <label class="fl c-qta">Quantità / confezioni<input id="r${i}qta" data-r="qta" inputmode="decimal" value="${esc(r.qta)}" autocomplete="off"></label>\n    <label class="fl c-pz">Pezzi per confezione<input id="r${i}pz" data-r="pz" inputmode="numeric" value="${esc(r.pz)}" placeholder="1" autocomplete="off"></label>\n    <button class="rm" type="button" data-act="rm-row" aria-label="Togli riga">✕</button>\n    <label class="fl c-um">Unità del pezzo<select id="r${i}um" data-r="unita">${[ ...new Set([ ...UNITA, r.unita ]) ].map((u => opt(u, u, r.unita))).join("")}</select></label>\n    ${car ? `<label class="fl c-vol">Contenuto da versare (ml)<input id="r${i}vol" data-r="vol" inputmode="numeric" value="${esc(r.vol)}" placeholder="solo bevande" autocomplete="off"></label>\n    <label class="fl c-prz">Prezzo € (per conf.)<input id="r${i}prz" data-r="prezzo" inputmode="decimal" value="${esc(r.prezzo)}" autocomplete="off"></label>\n    <label class="fl c-lot">Lotto<input id="r${i}lot" data-r="lotto" value="${esc(r.lotto)}" autocomplete="off"></label>\n    <label class="fl c-scad">Scadenza<input type="date" id="r${i}scad" data-r="scadenza" value="${esc(r.scadenza)}"></label>\n    ${F.dest === "__split" ? [ "sb", "cal" ].map((id => `<label class="fl c-d">A ${esc(sedeShort(id))}<input id="r${i}d${id}" data-d="${id}" inputmode="decimal" value="${esc(num(r.dist[id]) || "")}" placeholder="0" autocomplete="off"></label>`)).join("") : ""}` : ""}\n    <div class="hint" id="r${i}hint"></div></div>`)).join("");
+  $("#rows").innerHTML = F.righe.map(((r, i) => `<div class="rw${car ? "" : " nop"}" data-i="${i}">\n    <label class="fl c-cod">Codice<input id="r${i}cod" data-r="codice" list="codici" value="${esc(r.codice)}" autocomplete="off" autocapitalize="characters"></label>\n    <label class="fl c-nome">Articolo<input id="r${i}nome" data-r="nome" value="${esc(r.nome)}" autocomplete="off" placeholder="Es. Prosecco 6x0,75, Tramezzini conf. 10, Caffè 1 kg"></label>\n    <label class="fl c-qta">Quantità / confezioni<input id="r${i}qta" data-r="qta" inputmode="decimal" value="${esc(r.qta)}" autocomplete="off"></label>\n    <label class="fl c-pz">Pezzi per confezione<input id="r${i}pz" data-r="pz" inputmode="numeric" value="${esc(r.pz)}" placeholder="1" autocomplete="off"></label>\n    <button class="rm" type="button" data-act="rm-row" aria-label="Togli riga">✕</button>\n    <label class="fl c-um">Unità del pezzo<select id="r${i}um" data-r="unita">${[ ...new Set([ ...UNITA, r.unita ]) ].map((u => opt(u, u, r.unita))).join("")}</select></label>\n    ${car ? `<label class="fl c-vol">Contenuto da versare (ml)<input id="r${i}vol" data-r="vol" inputmode="numeric" value="${esc(r.vol)}" placeholder="solo bevande" autocomplete="off"></label>\n    <label class="fl c-cat">Categoria<select id="r${i}cat" data-r="categoria">${opt("", "Scegli…", r.categoria)}${[ ...new Set([ ...CAT_MAG, r.categoria ].filter(Boolean)) ].map((c => opt(c, c, r.categoria))).join("")}</select></label>\n    <label class="fl c-prz">Prezzo € al pezzo<input id="r${i}prz" data-r="prezzo" inputmode="decimal" value="${esc(r.prezzo)}" autocomplete="off"></label>\n    <label class="fl c-lot">Lotto<input id="r${i}lot" data-r="lotto" value="${esc(r.lotto)}" autocomplete="off"></label>\n    <label class="fl c-scad">Scadenza<input type="date" id="r${i}scad" data-r="scadenza" value="${esc(r.scadenza)}"></label>\n    ${F.dest === "__split" ? [ "sb", "cal" ].map((id => `<label class="fl c-d">A ${esc(sedeShort(id))}<input id="r${i}d${id}" data-d="${id}" inputmode="decimal" value="${esc(num(r.dist[id]) || "")}" placeholder="0" autocomplete="off"></label>`)).join("") : ""}` : ""}\n    <div class="hint" id="r${i}hint"></div></div>`)).join("");
   F.righe.forEach(((_, i) => rowHint(i)));
   rowsTot();
 }
@@ -1905,8 +1930,7 @@ function rowHint(i) {
 function rowsTot() {
   const el = $("#rowsTot");
   if (!el) return;
-  const v = F.righe.reduce(((s, r) => s + num(r.qta) * num(r.prezzo)), 0);
-  el.textContent = F.tipo === "carico" && v > 0 ? "Totale documento: " + eur.format(v) : "";
+  el.textContent = "";
 }
 
 async function attBlob() {
@@ -1940,7 +1964,8 @@ async function readAtt() {
         vol: v || "",
         volAuto: !!v,
         unita: a ? a.unita : n ? "bt" : r.unita || "pz",
-        prezzo: r.prezzo
+        categoria: a ? a.categoria || "" : "",
+        prezzo: n > 1 && num(r.prezzo) > 0 ? Math.round(num(r.prezzo) / n * 1e4) / 1e4 : r.prezzo
       };
     }));
     $("#mOcr").innerHTML = `<details${righe.length ? "" : " open"}><summary class="note">Testo letto dal documento</summary><pre class="ocr">${esc(text.trim() || "Nessun testo riconosciuto.")}</pre></details>`;
@@ -2015,7 +2040,11 @@ async function saveMov() {
     };
     if (car && num(r.vol) > 0) row.vol = num(r.vol);
     if (car) {
-      if (num(r.prezzo) > 0) row.prezzo = num(r.prezzo);
+      if (num(r.prezzo) > 0) {
+        row.prezzo = num(r.prezzo);
+        row.pp = 1;
+      }
+      if (r.categoria) row.categoria = r.categoria;
       if (r.lotto) row.lotto = String(r.lotto).trim();
       if (r.scadenza) row.scadenza = r.scadenza;
       if (r.chiuso) row.chiuso = r.chiuso;
@@ -2081,8 +2110,7 @@ async function saveMov() {
       doc.fornitoreNome = fname;
       doc.tempArrivo = hasNum($("#mTemp").value) ? num($("#mTemp").value) : "";
       doc.conforme = $("#mConf").value;
-      let pagTot = num($("#mPagTot").value);
-      if (!pagTot) pagTot = righe.reduce(((x, r) => x + num(r.qta) * num(r.prezzo)), 0);
+      const pagTot = num($("#mPagTot").value);
       if (pagTot > 0) {
         doc.pagaTot = Math.round(pagTot * 100) / 100;
         doc.pagaAcc = num($("#mPagAcc").value);
@@ -2123,14 +2151,15 @@ async function saveMov() {
         codice: r.codice,
         nome: r.nome,
         unita: r.unita,
-        categoria: "",
+        categoria: r.categoria || "",
         min: 0,
         pz: r.pz > 1 ? r.pz : 0,
         vol: r.vol || 0
-      }); else if (r.pz > 1 && num(a.pz) !== r.pz || r.vol > 0 && num(a.vol) !== r.vol) await put("articoli", a.id, {
+      }); else if (r.pz > 1 && num(a.pz) !== r.pz || r.vol > 0 && num(a.vol) !== r.vol || r.categoria && a.categoria !== r.categoria) await put("articoli", a.id, {
         ...a,
         pz: r.pz > 1 ? r.pz : a.pz,
-        vol: r.vol > 0 ? r.vol : a.vol
+        vol: r.vol > 0 ? r.vol : a.vol,
+        categoria: r.categoria || a.categoria || ""
       });
     }
     closeDlg(dlg);
@@ -2182,7 +2211,10 @@ V.dashboard = {
     }) ].filter(Boolean).join(" · ");
     const st = [ ...stock().values() ], low = st.filter((e => stato(e) !== "ok" && (e.min > 0 || e.nMov > 0))).sort(((a, b) => a.qta - b.qta));
     const ls = lots().filter((l => l.aperto)), scad = ls.filter((l => l.stato === "scaduto")), vic = ls.filter((l => l.stato === "vicino"));
-    const tFuori = S.temperature.filter((t => t.data === today() && !t.ok)), ncA = S.nc.filter((n => n.stato !== "risolta")), tMiss = tempMissing(today());
+    const tFuori = S.temperature.filter((t => {
+      const [a, b] = weekOf(today());
+      return t.data >= a && t.data <= b && !t.ok;
+    })), ncA = S.nc.filter((n => n.stato !== "risolta")), tMiss = tempMissing(today());
     const pl = pulStatus(today()), due = pl.filter((p => !p.done)), allarmi = scad.length + tFuori.length + ncA.length;
     const empty = isBar() && !S.movimenti.length && !S.attrezzature.length && !S.attivita.length, bar = isBar();
     $$("[data-baronly]").forEach((x => x.hidden = !bar));
@@ -2191,9 +2223,11 @@ V.dashboard = {
     const _rimP = m => Math.max(0, num(m.pagaTot) - num(m.pagaAcc)), _daPag = A.movimenti.filter((m => m.tipo === "carico" && _rimP(m) > .01)), _totPag = _daPag.reduce(((x, m) => x + _rimP(m)), 0);
     h += `<div class="tiles">\n      <a class="tile" href="#scadenziario" data-s="${_totPag ? "warn" : "good"}"><span>Fatture da pagare</span><b class="num">${eur.format(_totPag)}</b><small>${_daPag.length} ${_daPag.length === 1 ? "fattura aperta" : "fatture aperte"}</small></a>\n      ${bar ? "" : `<a class="tile" href="#magazzino" data-s="${scad.length ? "bad" : "good"}"><span>Prodotti scaduti</span><b class="num">${scad.length}</b><small>lotti aperti in questa sede</small></a><a class="tile" href="#carichi"><span>Movimenti del mese</span><b class="num">${S.movimenti.filter((m => inRange(m.data, range({
       periodo: "mese"
-    })))).length}</b><small>carichi e scarichi</small></a>`}\n      <a class="tile" href="${scad.length ? "#magazzino" : tFuori.length ? "#temperature" : "#nonconformita"}" data-s="${allarmi ? "bad" : "good"}"${bar ? "" : " hidden"}><span>Allarmi attivi</span><b class="num">${allarmi}</b><small>${scad.length} prodotti scaduti · ${tFuori.length} temperature fuori norma · ${ncA.length} non conformità aperte</small></a>\n      <a class="tile" href="#temperature"${bar ? "" : " hidden"} data-s="${!S.attrezzature.length ? "" : tMiss.length ? "warn" : "good"}"><span>Temperature da fare</span><b class="num">${tMiss.length}</b><small>${S.attrezzature.length ? `su ${S.attrezzature.length * TURNI.length} controlli di oggi` : "nessuna attrezzatura inserita"}</small></a>\n      <a class="tile" href="#magazzino" data-s="${vic.length ? "warn" : "good"}"><span>In scadenza</span><b class="num">${vic.length}</b><small>entro ${nf.format(num(s.avviso))} giorni</small></a>\n      <a class="tile" href="#pulizie"${bar ? "" : " hidden"} data-s="${!pl.length ? "" : due.length ? "warn" : "good"}"><span>Pulizie di oggi</span><b class="num">${pl.length - due.length}/${pl.length}</b><small>${!pl.length ? "nessuna scheda creata" : due.length ? due.length + " da fare" : "tutto fatto"}</small></a>\n      <a class="tile" href="#cassa"${bar ? "" : " hidden"}><span>Vendite di oggi</span><b class="num">${nf.format(salesIn([ today(), today() ]).n)}</b><small>${eur.format(salesIn([ today(), today() ]).incasso)} di incasso</small></a>\n      <a class="tile" href="#magazzino" data-s="${low.length ? "warn" : "good"}"><span>Da riordinare</span><b class="num">${low.length}</b><small>${st.filter((e => e.qta > 0)).length} articoli disponibili</small></a></div>`;
+    })))).length}</b><small>carichi e scarichi</small></a>`}\n      <a class="tile" href="${scad.length ? "#magazzino" : tFuori.length ? "#temperature" : "#nonconformita"}" data-s="${allarmi ? "bad" : "good"}"${bar ? "" : " hidden"}><span>Allarmi attivi</span><b class="num">${allarmi}</b><small>${scad.length} prodotti scaduti · ${tFuori.length} temperature fuori norma · ${ncA.length} non conformità aperte</small></a>\n      <a class="tile" href="#temperature"${bar ? "" : " hidden"} data-s="${!tempAtt().length ? "" : tMiss.length ? "warn" : "good"}"><span>Temperature della settimana</span><b class="num">${tMiss.length}</b><small>${tempAtt().length ? `da fare su ${tempAtt().length} attrezzature` : "nessuna attrezzatura inserita"}</small></a>\n      <a class="tile" href="#magazzino" data-s="${vic.length ? "warn" : "good"}"><span>In scadenza</span><b class="num">${vic.length}</b><small>entro ${nf.format(num(s.avviso))} giorni</small></a>\n      <a class="tile" href="#pulizie"${bar ? "" : " hidden"} data-s="${!pl.length ? "" : due.length ? "warn" : "good"}"><span>Pulizie di oggi</span><b class="num">${pl.length - due.length}/${pl.length}</b><small>${!pl.length ? "nessuna scheda creata" : due.length ? due.length + " da fare" : "tutto fatto"}</small></a>\n      <a class="tile" href="#cassa"${bar ? "" : " hidden"}><span>Incasso di oggi</span><b class="num">${eur.format(S.incassi.filter((x => x.data === today())).reduce(((t, x) => t + num(x.totale)), 0))}</b><small>${eur.format(S.incassi.filter((x => inRange(x.data, range({
+      periodo: "mese"
+    })))).reduce(((t, x) => t + num(x.totale)), 0))} questo mese</small></a>\n      <a class="tile" href="#magazzino" data-s="${low.length ? "warn" : "good"}"><span>Da riordinare</span><b class="num">${low.length}</b><small>${st.filter((e => e.qta > 0)).length} articoli disponibili</small></a></div>`;
     const sv = [ ...scad, ...vic ];
-    h += `<div class="cols"><div class="card"><h2>Scadenze vicine <a href="#magazzino">Tutte</a></h2>${sv.length ? `<div class="list">${sv.slice(0, 7).map((l => `<div class="item">${lotPill(l)}<span><span class="t">${esc(l.r.nome)}</span><br><span class="s">Scade ${fmtDate(l.r.scadenza)}${l.r.lotto ? " · lotto " + esc(l.r.lotto) : ""}</span></span><button class="btn small" type="button" data-act="lot-close" data-mv="${esc(l.mv.id)}" data-rid="${esc(l.r.rid || "")}">Finito / eliminato</button></div>`)).join("")}</div>` : '<div class="empty">Nessun prodotto scaduto o in scadenza.</div>'}</div>\n      <div class="card"${bar ? "" : " hidden"}><h2>Oggi da fare</h2>${!tMiss.length && !due.length ? `<div class="empty">${S.attrezzature.length || pl.length ? "Temperature e pulizie di oggi sono complete." : "Aggiungi attrezzature e schede pulizie per vedere qui i controlli del giorno."}</div>` : `<div class="list">${tMiss.slice(0, 5).map((x => `<a class="item" href="#temperature" style="text-decoration:none;color:inherit"><span class="pill basso">Temperatura</span><span><span class="t">${esc(x.a.nome)}</span><br><span class="s">Turno ${x.turno}</span></span><span></span></a>`)).join("")}\n        ${due.slice(0, 6).map((p => `<div class="item"><span class="pill basso">Pulizia</span><span><span class="t">${esc(p.t.attivita)}</span><br><span class="s">${esc(p.t.area)}</span></span><button class="btn small" type="button" data-act="pul-done" data-id="${esc(p.t.id)}" data-day="${today()}">Fatto</button></div>`)).join("")}</div>`}</div></div>`;
+    h += `<div class="cols"><div class="card"><h2>Scadenze vicine <a href="#magazzino">Tutte</a></h2>${sv.length ? `<div class="list">${sv.slice(0, 7).map((l => `<div class="item">${lotPill(l)}<span><span class="t">${esc(l.r.nome)}</span><br><span class="s">Scade ${fmtDate(l.r.scadenza)}${l.r.lotto ? " · lotto " + esc(l.r.lotto) : ""}</span></span><button class="btn small" type="button" data-act="lot-close" data-mv="${esc(l.mv.id)}" data-rid="${esc(l.r.rid || "")}">Finito / eliminato</button></div>`)).join("")}</div>` : '<div class="empty">Nessun prodotto scaduto o in scadenza.</div>'}</div>\n      <div class="card"${bar ? "" : " hidden"}><h2>Oggi da fare</h2>${!tMiss.length && !due.length ? `<div class="empty">${S.attrezzature.length || pl.length ? "Temperature della settimana e pulizie di oggi sono complete." : "Aggiungi attrezzature e schede pulizie per vedere qui i controlli del giorno."}</div>` : `<div class="list">${tMiss.slice(0, 5).map((x => `<a class="item" href="#temperature" style="text-decoration:none;color:inherit"><span class="pill basso">Temperatura</span><span><span class="t">${esc(x.a.nome)}</span><br><span class="s">Da registrare questa settimana</span></span><span></span></a>`)).join("")}\n        ${due.slice(0, 6).map((p => `<div class="item"><span class="pill basso">Pulizia</span><span><span class="t">${esc(p.t.attivita)}</span><br><span class="s">${esc(p.t.area)}</span></span><button class="btn small" type="button" data-act="pul-done" data-id="${esc(p.t.id)}" data-day="${today()}">Fatto</button></div>`)).join("")}</div>`}</div></div>`;
     h += `<div class="cols"><div class="card"><h2>Da riordinare <a href="#magazzino">Magazzino</a></h2>${low.length ? `<div class="list">${low.slice(0, 6).map((e => `<button class="item" type="button" data-act="edit-art" data-code="${esc(e.codice)}"><span class="code">${esc(e.codice)}</span><span class="t">${esc(e.nome)}</span><span class="r ${e.qta < 0 ? "neg" : ""}">${qtyHtml(e)}<small><span class="pill ${stato(e)}">${STATO_L[stato(e)]}</span></small></span></button>`)).join("")}</div>` : '<div class="empty">Nessun articolo esaurito o sotto la scorta minima.</div>'}</div>\n      <div class="card"><h2>Ultimi movimenti <a href="#report">Report</a></h2>${S.movimenti.length ? `<div class="list">${sortMov(S.movimenti).slice(0, 5).map((m => movItem(m, true))).join("")}</div>` : '<div class="empty">Ancora nessun carico o scarico.</div>'}</div></div>`;
     $("#dBody").innerHTML = h;
   }
@@ -2201,19 +2235,20 @@ V.dashboard = {
 
 V.temperature = {
   mount(el) {
-    el.innerHTML = `<div class="head"><div><h1>Temperature</h1><p>Controllo di frigoriferi, vetrine e freezer a ogni turno.</p></div><button class="btn" type="button" data-act="new-att">+ Attrezzatura</button></div>\n    <div class="filters"><label class="f">Data controllo<input type="date" id="tGiorno" data-f="temp.giorno"></label>\n      <label class="f">Turno<select id="tTurno" data-f="temp.turno">${TURNI.map((t => opt(t, t[0].toUpperCase() + t.slice(1)))).join("")}</select></label>${opHtml}</div>\n    <div id="tBody"></div>\n    <div class="head"><h2>Storico temperature</h2></div><div class="filters">${periodHtml("temp")}</div><div id="tHist"></div>`;
+    el.innerHTML = `<div class="head"><div><h1>Temperature</h1><p>Una rilevazione alla settimana per ogni frigorifero, vetrina e freezer.</p></div><button class="btn" type="button" data-act="new-att">+ Attrezzatura</button></div>\n    <div class="filters"><label class="f">Giorno della rilevazione<input type="date" id="tGiorno" data-f="temp.giorno"></label>${opHtml}</div>\n    <p class="note" id="tWeek"></p>\n    <div id="tBody"></div>\n    <div class="head"><h2>Storico temperature</h2></div><div class="filters">${periodHtml("temp")}</div><div id="tHist"></div>`;
   },
   update() {
-    const day = UI.temp.giorno || today(), turno = UI.temp.turno, body = $("#tBody");
+    const day = UI.temp.giorno || today(), body = $("#tBody"), att = tempAtt(), senza = S.attrezzature.filter((a => a.noTemp));
+    $("#tWeek").textContent = "Controlli della " + weekLabel(day) + ". " + (att.length ? `${att.length - tempMissing(day).length} di ${att.length} registrate.` : "");
     const ae = document.activeElement;
     if (!(ae && ae.dataset && ae.dataset.att && body.contains(ae))) {
-      body.innerHTML = S.attrezzature.length ? `<div class="list">${[ ...S.attrezzature ].sort(((a, b) => (a.nome || "").localeCompare(b.nome || ""))).map((a => {
-        const t = tempOf(a.id, day, turno);
-        return `<div class="item"><span class="pill ${t ? t.ok ? "ok" : "esaurito" : "basso"}">${t ? t.ok ? "In norma" : "Fuori norma" : "Da fare"}</span>\n          <span><button class="link t" type="button" data-act="edit-att" data-id="${esc(a.id)}" style="text-align:left">${esc(a.nome)}</button><br><span class="s">Limiti: ${tempRange(a)}${t ? ` · registrata alle ${esc(t.ora || "")}${t.operatore ? " da " + esc(t.operatore) : ""}` : ""}</span></span>\n          <span class="r"><input inputmode="text" id="t_${esc(a.id)}" data-att="${esc(a.id)}" value="${t ? esc(String(t.valore).replace(".", ",")) : ""}" placeholder="°C" aria-label="Temperatura ${esc(a.nome)}"></span></div>`;
-      })).join("")}</div>\n        <div class="acts" style="margin-top:12px"><button class="btn primary" type="button" data-act="temp-save">Salva temperature</button></div>` : `<div class="list"><div class="empty"><b>Nessuna attrezzatura</b>Aggiungi frigoriferi, vetrine e freezer con i loro limiti di temperatura.<br><button class="btn" type="button" data-act="seed-att">Parti da frigo, vetrina e freezer</button></div></div>`;
+      body.innerHTML = (att.length ? `<div class="list">${[ ...att ].sort(((a, b) => (a.nome || "").localeCompare(b.nome || ""))).map((a => {
+        const t = tempWeek(a.id, day);
+        return `<div class="item"><span class="pill ${t ? t.ok ? "ok" : "esaurito" : "basso"}">${t ? t.ok ? "In norma" : "Fuori norma" : "Da fare"}</span>\n          <span><button class="link t" type="button" data-act="edit-att" data-id="${esc(a.id)}" style="text-align:left">${esc(a.nome)}</button><br><span class="s">Limiti: ${tempRange(a)}${t ? ` · registrata il ${fmtDate(t.data)} alle ${esc(t.ora || "")}${t.operatore ? " da " + esc(t.operatore) : ""}` : " · da registrare questa settimana"}</span></span>\n          <span class="r"><input inputmode="text" id="t_${esc(a.id)}" data-att="${esc(a.id)}" value="${t ? esc(String(t.valore).replace(".", ",")) : ""}" placeholder="°C" aria-label="Temperatura ${esc(a.nome)}"></span></div>`;
+      })).join("")}</div>\n        <div class="acts" style="margin-top:12px"><button class="btn primary" type="button" data-act="temp-save">Salva temperature</button></div>` : S.attrezzature.length ? '<div class="list"><div class="empty">Tutte le attrezzature sono segnate senza temperatura.</div></div>' : `<div class="list"><div class="empty"><b>Nessuna attrezzatura</b>Aggiungi frigoriferi, vetrine e freezer con i loro limiti di temperatura.<br><button class="btn" type="button" data-act="seed-att">Parti da frigo, vetrina e freezer</button></div></div>`) + (senza.length ? `<div class="card" style="margin-top:12px"><h2>Attrezzature senza temperatura</h2><div class="list">${senza.map((a => `<button class="item" type="button" data-act="edit-att" data-id="${esc(a.id)}"><span class="pill info">Senza temp.</span><span class="t">${esc(a.nome)}</span><span></span></button>`)).join("")}</div></div>` : "");
     }
     const rg = range(UI.temp), rows = S.temperature.filter((t => inRange(t.data, rg))).sort(((a, b) => (b.data + (b.ora || "")).localeCompare(a.data + (a.ora || ""))));
-    $("#tHist").innerHTML = rows.length ? `<div class="list">${rows.slice(0, 200).map((t => `<div class="item"><span class="when">${fmtDate(t.data)} ${esc(t.ora || "")}</span><span><span class="t">${esc(t.attNome)}</span><br><span class="s">Turno ${esc(t.turno)}${t.operatore ? " · " + esc(t.operatore) : ""}</span></span>\n      <span class="r ${t.ok ? "" : "neg"}">${nf.format(t.valore)} °C<small><button class="link" type="button" data-act="temp-del" data-id="${esc(t.id)}">Elimina</button></small></span></div>`)).join("")}</div>` : '<div class="list"><div class="empty">Nessuna rilevazione in questo periodo.</div></div>';
+    $("#tHist").innerHTML = rows.length ? `<div class="list">${rows.slice(0, 200).map((t => `<div class="item"><span class="when">${fmtDate(t.data)} ${esc(t.ora || "")}</span><span><span class="t">${esc(t.attNome)}</span><br><span class="s">${t.turno === "settimanale" ? "Rilevazione settimanale" : "Turno " + esc(t.turno)}${t.operatore ? " · " + esc(t.operatore) : ""}</span></span>\n      <span class="r ${t.ok ? "" : "neg"}">${nf.format(t.valore)} °C<small><button class="link" type="button" data-act="temp-del" data-id="${esc(t.id)}">Elimina</button></small></span></div>`)).join("")}</div>` : '<div class="list"><div class="empty">Nessuna rilevazione in questo periodo.</div></div>';
   }
 };
 
@@ -2227,7 +2262,14 @@ function openAtt(a) {
       value: a.nome,
       required: true,
       wide: true,
-      placeholder: "Frigo bar, vetrina dolci, freezer…"
+      placeholder: "Frigo bar, vetrina dolci, freezer, lavastoviglie…"
+    }, {
+      id: "temp",
+      label: "Temperatura da registrare",
+      type: "select",
+      wide: true,
+      options: [ [ "si", "Sì, una volta alla settimana" ], [ "no", "No, questa attrezzatura non la richiede" ] ],
+      value: a.noTemp ? "no" : "si"
     }, {
       id: "min",
       label: "Temperatura minima °C",
@@ -2243,6 +2285,7 @@ function openAtt(a) {
     } ],
     onSubmit: v => put("attrezzature", a.id || newId(), {
       nome: v.nome,
+      noTemp: v.temp === "no",
       min: hasNum(v.min) ? num(v.min) : "",
       max: hasNum(v.max) ? num(v.max) : ""
     }),
@@ -2413,7 +2456,7 @@ V.scarichi = movView("scarico");
 
 V.magazzino = {
   mount(el) {
-    el.innerHTML = `<div class="head"><div><h1>Magazzino</h1><p id="magSub"></p></div>\n    <div class="acts"><button class="btn primary" type="button" data-act="new-mov" data-tipo="carico">+ Carico manuale</button><button class="btn" type="button" data-act="new-mov" data-tipo="scarico">− Scarico</button></div></div>\n    <div class="tabs" role="tablist"><button type="button" role="tab" data-act="tab" data-g="mag" data-tab="giacenze">Giacenze</button><button type="button" role="tab" data-act="tab" data-g="mag" data-tab="scadenze">Scadenze</button></div>\n    <div class="filters" id="magF"><label class="f grow">Cerca<input type="search" id="magQ" data-f="mag.q" placeholder="Codice o nome articolo"></label>\n    <label class="f">Stato<select id="magStato" data-f="mag.stato">${opt("tutti", "Tutti gli articoli")}${opt("disp", "Disponibili")}${opt("basso", "Sotto scorta")}${opt("esaurito", "Esauriti")}</select></label></div>\n    <div class="count" id="magCount"></div><div id="magList"></div>`;
+    el.innerHTML = `<div class="head"><div><h1>Magazzino</h1><p id="magSub"></p></div>\n    <div class="acts"><button class="btn primary" type="button" data-act="new-mov" data-tipo="carico">+ Carico manuale</button><button class="btn" type="button" data-act="new-mov" data-tipo="scarico">− Scarico</button></div></div>\n    <div class="tabs" role="tablist"><button type="button" role="tab" data-act="tab" data-g="mag" data-tab="giacenze">Giacenze</button><button type="button" role="tab" data-act="tab" data-g="mag" data-tab="scadenze">Scadenze</button></div>\n    <div class="filters" id="magF"><label class="f grow">Cerca<input type="search" id="magQ" data-f="mag.q" placeholder="Codice o nome articolo"></label>\n    <label class="f">Categoria<select id="magCat" data-f="mag.cat">${opt("", "Tutte")}${CAT_MAG.map((c => opt(c, c))).join("")}${opt("-", "Senza categoria")}</select></label>\n    <label class="f">Stato<select id="magStato" data-f="mag.stato">${opt("tutti", "Tutti gli articoli")}${opt("disp", "Disponibili")}${opt("basso", "Sotto scorta")}${opt("esaurito", "Esauriti")}</select></label></div>\n    <div class="count" id="magCount"></div><div id="magList"></div>`;
   },
   update() {
     $("#magSub").textContent = "Giacenze di " + sedeNome(CUR) + ", calcolate da carichi e scarichi.";
@@ -2426,14 +2469,18 @@ V.magazzino = {
       $("#magList").innerHTML = ls.length ? `<div class="list">${ls.map((l => `<div class="item">${lotPill(l)}<span><span class="t">${esc(l.r.nome)}</span> <span class="code">${esc(l.r.codice)}</span><br><span class="s">Scade ${fmtDate(l.r.scadenza)}${l.r.lotto ? " · lotto " + esc(l.r.lotto) : ""} · caricato il ${fmtDate(l.mv.data)}${movTitle(l.mv) ? " da " + esc(movTitle(l.mv)) : ""}</span></span>\n        <button class="btn small" type="button" data-act="lot-close" data-mv="${esc(l.mv.id)}" data-rid="${esc(l.r.rid || "")}">Finito / eliminato</button></div>`)).join("")}</div>` : '<div class="list"><div class="empty"><b>Nessuna scadenza da controllare</b>Indica lotto e scadenza quando registri un carico: i prodotti compaiono qui, i primi a scadere in alto.</div></div>';
       return;
     }
-    const q = key(UI.mag.q), f = UI.mag.stato;
+    const q = key(UI.mag.q), f = UI.mag.stato, fc = UI.mag.cat;
     const oth = SEDE_IDS.filter((id => id !== CUR)).map((id => [ id, stock(null, id) ])), altrove = e => oth.map((([id, m]) => {
       const x = m.get(key(e.codice));
       return x && x.qta > 0 ? `${sedeShort(id)} ${nf.format(x.qta)}` : "";
     })).filter(Boolean).join(" · ");
-    const all = [ ...stock().values() ].filter((e => e.nMov > 0 || e.min > 0 || q)), rows = all.filter((e => (!q || key(e.codice + " " + e.nome + " " + e.categoria).includes(q)) && (f === "tutti" || (f === "disp" ? e.qta > 0 : stato(e) === f)))).sort(((a, b) => (a.nome || "").localeCompare(b.nome || "")));
+    const all = [ ...stock().values() ].filter((e => e.nMov > 0 || e.min > 0 || q)), rows = all.filter((e => (!q || key(e.codice + " " + e.nome + " " + e.categoria).includes(q)) && (f === "tutti" || (f === "disp" ? e.qta > 0 : stato(e) === f)) && (!fc || (fc === "-" ? !CAT_MAG.includes(e.categoria) : e.categoria === fc)))).sort(((a, b) => (CAT_MAG.indexOf(a.categoria) + 4) % 4 - (CAT_MAG.indexOf(b.categoria) + 4) % 4 || (a.nome || "").localeCompare(b.nome || "")));
     $("#magCount").textContent = all.length ? `${rows.length} di ${all.length} articoli` : "";
-    $("#magList").innerHTML = rows.length ? `<div class="list">${rows.map((e => `<button class="item" type="button" data-act="edit-art" data-code="${esc(e.codice)}">\n      <span class="code">${esc(e.codice)}</span>\n      <span><span class="t">${esc(e.nome)}</span><br><span class="s">${e.categoria ? esc(e.categoria) + " · " : ""}${e.pz > 1 ? "conf. da " + nf.format(e.pz) + " · " : ""}${e.ultimo ? "ultimo carico " + fmtDate(e.ultimo) : "nessun carico"}${e.min > 0 ? " · scorta minima " + nf.format(e.min) : ""}${altrove(e) ? "<br>Altrove: " + esc(altrove(e)) : ""}</span></span>\n      <span class="r ${e.qta < 0 ? "neg" : ""}">${qtyHtml(e)}<small>${esc(qtySub(e))}</small><small><span class="pill ${stato(e)}">${STATO_L[stato(e)]}</span></small></span></button>`)).join("")}</div>${rows.some((e => {
+    const grp = (e, i) => {
+      const c = CAT_MAG.includes(e.categoria) ? e.categoria : "Senza categoria", pc = i && (CAT_MAG.includes(rows[i - 1].categoria) ? rows[i - 1].categoria : "Senza categoria");
+      return i && pc === c ? "" : `<div class="grp">${esc(c)} <small>${rows.filter((x => (CAT_MAG.includes(x.categoria) ? x.categoria : "Senza categoria") === c)).length}</small></div>`;
+    };
+    $("#magList").innerHTML = rows.length ? `<div class="list">${rows.map(((e, i) => grp(e, i) + `<button class="item" type="button" data-act="edit-art" data-code="${esc(e.codice)}">\n      <span class="code">${esc(e.codice)}</span>\n      <span><span class="t">${esc(e.nome)}</span><br><span class="s">${e.categoria ? esc(e.categoria) + " · " : ""}${e.pz > 1 ? "conf. da " + nf.format(e.pz) + " · " : ""}${e.ultimo ? "ultimo carico " + fmtDate(e.ultimo) : "nessun carico"}${e.min > 0 ? " · scorta minima " + nf.format(e.min) : ""}${altrove(e) ? "<br>Altrove: " + esc(altrove(e)) : ""}</span></span>\n      <span class="r ${e.qta < 0 ? "neg" : ""}">${qtyHtml(e)}<small>${esc(qtySub(e))}</small><small><span class="pill ${stato(e)}">${STATO_L[stato(e)]}</span></small></span></button>`)).join("")}</div>${rows.some((e => {
       const o = openInfo(e);
       return o && o.rest;
     })) ? '<p class="note">* bottiglia aperta: conta ancora come presente, ma non è più piena.</p>' : ""}` : `<div class="list"><div class="empty"><b>${all.length ? "Nessun articolo con questi filtri" : "Qui non c’è ancora merce"}</b>${all.length ? "" : "Gli articoli entrano in questa sede con un carico oppure spostandoli da un’altra sede. Se il codice esiste già la quantità si somma, altrimenti nasce una riga nuova."}</div></div>`;
@@ -2461,8 +2508,9 @@ function openArt(code) {
     }, {
       id: "categoria",
       label: "Categoria",
-      value: e.categoria,
-      placeholder: "Vini, latticini, detersivi…"
+      type: "select",
+      options: [ [ "", "Nessuna" ], ...[ ...new Set([ ...CAT_MAG, e.categoria ].filter(Boolean)) ].map((c => [ c, c ])) ],
+      value: e.categoria
     }, {
       id: "pz",
       label: "Pezzi per confezione (proposti nei carichi)",
@@ -2727,36 +2775,108 @@ async function sell(pid, delta) {
 
 V.cassa = {
   mount(el) {
-    el.innerHTML = `<div class="head"><div><h1>Cassa</h1><p>Tocca il prodotto venduto: gli ingredienti escono dal magazzino da soli.</p></div><button class="btn primary" type="button" data-act="new-prod">+ Nuovo prodotto</button></div>\n    <div class="tabs" role="tablist"><button type="button" role="tab" data-act="tab" data-g="cas" data-tab="vendi">Vendi</button><button type="button" role="tab" data-act="tab" data-g="cas" data-tab="listino">Listino</button><button type="button" role="tab" data-act="tab" data-g="cas" data-tab="vendite">Vendite</button></div>\n    <div class="filters" id="casF">${periodHtml("cas")}</div><div id="casBody" style="display:flex;flex-direction:column;gap:16px"></div>`;
+    el.innerHTML = `<div class="head"><div><h1>Cassa · Incassi</h1><p>L’incasso di ogni giorno, con le statistiche del periodo.</p></div><button class="btn primary" type="button" data-act="new-inc">+ Incasso del giorno</button></div>\n    <div class="filters">${periodHtml("cas")}</div><div id="casBody" style="display:flex;flex-direction:column;gap:16px"></div>`;
   },
   update() {
-    const tab = UI.cas.tab, st = stock();
-    $$('[data-g="cas"]').forEach((b => b.setAttribute("aria-selected", b.dataset.tab === tab)));
-    $("#casF").hidden = tab !== "vendite";
-    const prods = [ ...S.prodotti ].sort(((a, b) => (a.categoria || "").localeCompare(b.categoria || "") || (a.nome || "").localeCompare(b.nome || "")));
-    const none = `<div class="list"><div class="empty"><b>Il listino è vuoto</b>Crea i prodotti che vendi e la loro ricetta: una birra scarica 1 bottiglia, un gin tonic 50 ml di gin e 200 ml di tonica, un toast 2 fette di pane e 1 di prosciutto.<br><button class="btn" type="button" data-act="new-prod">Crea il primo prodotto</button></div></div>`;
-    let h = "";
-    if (tab === "vendi") {
-      if (!prods.length) h = none; else {
-        const t = salesIn([ today(), today() ]), cats = [ ...new Set(prods.map((p => p.categoria || "Altro"))) ];
-        if (UI.cas.cat && !cats.includes(UI.cas.cat)) UI.cas.cat = "";
-        h = `${cats.length > 1 ? `<div class="chips"><button type="button" data-act="cas-cat" data-cat="" aria-pressed="${!UI.cas.cat}">Tutti</button>${cats.map((c => `<button type="button" data-act="cas-cat" data-cat="${esc(c)}" aria-pressed="${UI.cas.cat === c}">${esc(c)}</button>`)).join("")}</div>` : ""}\n          <div class="pos">${prods.filter((p => !UI.cas.cat || (p.categoria || "Altro") === UI.cas.cat)).map((p => {
-          const c = prodComp(p, st);
-          return `<button class="pbtn" type="button" data-act="sell" data-id="${esc(p.id)}" data-s="${!c.ok || c.disp === 0 ? "bad" : c.disp !== null && c.disp <= 5 ? "warn" : ""}"><b>${esc(p.nome)}</b><span class="num">${eur.format(num(p.prezzo))}</span><small>${!c.ok ? "Ricetta da completare" : c.disp === null ? "Nessuno scarico" : c.disp === 0 ? "Merce esaurita" : "ne puoi fare ancora " + nf.format(c.disp)}</small></button>`;
-        })).join("")}</div>\n          <div class="tiles"><div class="tile"><span>Venduti oggi</span><b class="num">${nf.format(t.n)}</b></div><div class="tile" data-s="good"><span>Incasso di oggi</span><b class="num">${eur.format(t.incasso)}</b></div>\n          <div class="tile"><span>Costo stimato della merce</span><b class="num">${eur.format(t.costo)}</b><small>margine ${eur.format(t.incasso - t.costo)}</small></div></div>\n          <div class="card"><h2>Venduto oggi</h2>${t.list.length ? `<div class="list">${t.list.map((x => `<div class="item"><span class="num t" style="min-width:40px">${nf.format(x.n)} ×</span><span><span class="t">${esc(x.nome)}</span><br><span class="s">${eur.format(x.incasso)} · costo merce ${eur.format(x.costo)}</span></span>\n            <span class="qty"><button type="button" data-act="unsell" data-id="${esc(x.pid)}" aria-label="Togli una vendita di ${esc(x.nome)}">−</button><button type="button" data-act="sell" data-id="${esc(x.pid)}" aria-label="Aggiungi una vendita di ${esc(x.nome)}">+</button></span></div>`)).join("")}</div>` : '<div class="empty">Ancora nessuna vendita oggi.</div>'}</div>`;
+    const rg = range(UI.cas), rows = S.incassi.filter((x => inRange(x.data, rg))).sort(((a, b) => (b.data || "").localeCompare(a.data || "")));
+    const tot = rows.reduce(((t, x) => t + num(x.totale)), 0), cont = rows.reduce(((t, x) => t + num(x.contanti)), 0), pos = rows.reduce(((t, x) => t + num(x.pos)), 0), alt = rows.reduce(((t, x) => t + num(x.altro)), 0);
+    const scontr = rows.reduce(((t, x) => t + num(x.scontrini)), 0), giorni = rows.length, best = rows.reduce(((m, x) => !m || num(x.totale) > num(m.totale) ? x : m), null);
+    let cmp = "";
+    if (rg[0] !== "0000-00-00" && rg[1] !== "9999-12-31") {
+      const len = daysBetween(rg[0], rg[1]) + 1, pa = new Date(rg[0] + "T00:00");
+      pa.setDate(pa.getDate() - len);
+      const pb = new Date(rg[0] + "T00:00");
+      pb.setDate(pb.getDate() - 1);
+      const prev = S.incassi.filter((x => inRange(x.data, [ iso(pa), iso(pb) ]))).reduce(((t, x) => t + num(x.totale)), 0);
+      if (prev > 0) {
+        const d = (tot - prev) / prev * 100;
+        cmp = `${d >= 0 ? "+" : ""}${nf.format(Math.round(d))}% rispetto al periodo precedente (${eur.format(prev)})`;
       }
-    } else if (tab === "listino") {
-      h = prods.length ? `<div class="list">${prods.map((p => {
-        const c = prodComp(p, st), pr = num(p.prezzo);
-        return `<button class="item" type="button" data-act="edit-prod" data-id="${esc(p.id)}"><span class="pill ${c.ok ? "info" : "esaurito"}">${esc(p.categoria || "Altro")}</span>\n          <span><span class="t">${esc(p.nome)}</span><br><span class="s">${c.items.length ? esc(c.items.map(ingText).join(" + ")) : "Nessun ingrediente: non scarica nulla"}${c.ok ? "" : " · ricetta da completare"}</span></span>\n          <span class="r">${eur.format(pr)}<small>costo ${eur.format(c.costo)}${pr > 0 && c.costo > 0 ? " · margine " + Math.round((pr - c.costo) / pr * 100) + "%" : ""}</small></span></button>`;
-      })).join("")}</div>\n        <p class="note">Il costo è una stima: usa l’ultimo prezzo di carico di ogni articolo.</p>` : none;
-    } else {
-      const rg = range(UI.cas), v = salesIn(rg);
-      h = `<div class="tiles"><div class="tile"><span>Venduti</span><b class="num">${nf.format(v.n)}</b></div><div class="tile" data-s="good"><span>Incasso</span><b class="num">${eur.format(v.incasso)}</b></div><div class="tile"><span>Costo stimato della merce</span><b class="num">${eur.format(v.costo)}</b><small>margine ${eur.format(v.incasso - v.costo)}</small></div></div>\n        ${v.list.length ? `<div class="list">${v.list.map((x => `<div class="item"><span class="num t" style="min-width:48px">${nf.format(x.n)} ×</span><span class="t">${esc(x.nome)}</span><span class="r">${eur.format(x.incasso)}<small>costo ${eur.format(x.costo)}</small></span></div>`)).join("")}</div><p class="note">Per il PDF: Report PDF → Vendite di cassa per prodotto.</p>` : '<div class="list"><div class="empty">Nessuna vendita in questo periodo.</div></div>'}`;
     }
+    let h = `<div class="tiles">\n      <div class="tile" data-s="good"><span>Incasso del periodo</span><b class="num">${eur.format(tot)}</b><small>${cmp || giorni + " " + (giorni === 1 ? "giorno registrato" : "giorni registrati")}</small></div>\n      <div class="tile"><span>Media al giorno</span><b class="num">${eur.format(giorni ? tot / giorni : 0)}</b><small>${giorni} ${giorni === 1 ? "giorno" : "giorni"} con incasso</small></div>\n      <div class="tile"><span>Contanti / POS</span><b class="num">${tot ? Math.round(cont / tot * 100) : 0}% / ${tot ? Math.round(pos / tot * 100) : 0}%</b><small>${eur.format(cont)} contanti · ${eur.format(pos)} POS${alt ? " · " + eur.format(alt) + " altro" : ""}</small></div>\n      <div class="tile"><span>Scontrino medio</span><b class="num">${scontr ? eur.format(tot / scontr) : "–"}</b><small>${scontr ? nf.format(scontr) + " scontrini" : "indica il numero di scontrini"}</small></div>\n      <div class="tile"><span>Giorno migliore</span><b class="num">${best ? eur.format(num(best.totale)) : "–"}</b><small>${best ? fmtDate(best.data) : "nessun incasso"}</small></div></div>`;
+    if (rows.length) {
+      const byMonth = new Set(rows.map((x => x.data.slice(0, 7)))).size > 2, g = new Map;
+      for (const x of rows) {
+        const k = byMonth ? x.data.slice(0, 7) : x.data;
+        g.set(k, (g.get(k) || 0) + num(x.totale));
+      }
+      const ks = [ ...g.keys() ].sort(), mx = Math.max(...g.values(), 1), MESI = [ "gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic" ];
+      const lab = k => byMonth ? MESI[+k.slice(5, 7) - 1] + " " + k.slice(2, 4) : k.slice(8, 10) + "/" + k.slice(5, 7);
+      h += `<div class="card"><h2>Andamento ${byMonth ? "per mese" : "per giorno"}</h2><div class="bars">${ks.map((k => `<div class="bar" title="${esc(lab(k))}: ${eur.format(g.get(k))}"><span class="bv">${eur.format(g.get(k)).replace(/,\d\d\s?€$/, " €")}</span><i style="height:${Math.max(2, Math.round(g.get(k) / mx * 100))}%"></i><span class="bl">${esc(lab(k))}</span></div>`)).join("")}</div></div>`;
+    }
+    h += rows.length ? `<div class="list">${rows.map((x => `<button class="item" type="button" data-act="edit-inc" data-id="${esc(x.id)}"><span class="when">${fmtDate(x.data)}</span>\n      <span><span class="t">${new Date(x.data + "T00:00").toLocaleDateString("it-IT", {
+      weekday: "long"
+    })}</span><br><span class="s">${[ num(x.contanti) ? "contanti " + eur.format(num(x.contanti)) : "", num(x.pos) ? "POS " + eur.format(num(x.pos)) : "", num(x.altro) ? "altro " + eur.format(num(x.altro)) : "", num(x.scontrini) ? nf.format(num(x.scontrini)) + " scontrini" : "", x.note ? esc(x.note) : "" ].filter(Boolean).join(" · ")}</span></span>\n      <span class="r">${eur.format(num(x.totale))}</span></button>`)).join("")}</div>` : `<div class="list"><div class="empty"><b>Nessun incasso in questo periodo</b>A fine giornata registra l’incasso: contanti, POS e, se vuoi, il numero di scontrini.<br><button class="btn" type="button" data-act="new-inc">+ Incasso del giorno</button></div></div>`;
     $("#casBody").innerHTML = h;
   }
 };
+
+function openInc(x) {
+  x = x || S.incassi.find((i => i.data === today())) || {
+    data: today()
+  };
+  const f = v => hasNum(v) && num(v) ? String(v).replace(".", ",") : "";
+  openForm({
+    title: x.id ? "Incasso del " + fmtDate(x.data) : "Nuovo incasso",
+    submit: "Salva incasso",
+    fields: [ {
+      id: "data",
+      label: "Giorno",
+      type: "date",
+      value: x.data,
+      required: true
+    }, {
+      id: "scontrini",
+      label: "Numero di scontrini (facoltativo)",
+      type: "number",
+      value: f(x.scontrini)
+    }, {
+      id: "contanti",
+      label: "Contanti €",
+      type: "number",
+      value: f(x.contanti)
+    }, {
+      id: "pos",
+      label: "POS / carte €",
+      type: "number",
+      value: f(x.pos)
+    }, {
+      id: "altro",
+      label: "Altro € (buoni, bonifici…)",
+      type: "number",
+      value: f(x.altro)
+    }, {
+      id: "note",
+      label: "Note",
+      value: x.note || ""
+    } ],
+    onSubmit: async v => {
+      const tot = Math.round((num(v.contanti) + num(v.pos) + num(v.altro)) * 100) / 100;
+      if (!(tot > 0)) {
+        toast("Scrivi almeno un importo.", true);
+        return false;
+      }
+      const ex = S.incassi.find((i => i.data === v.data && i.id !== x.id));
+      if (ex && !x.id && !await ask("Incasso già registrato", "Per il " + fmtDate(v.data) + " c’è già un incasso di " + eur.format(num(ex.totale)) + ". Lo sostituisco con questo?", "Sostituisci")) return false;
+      await put("incassi", (ex && !x.id ? ex.id : x.id) || newId(), {
+        data: v.data,
+        contanti: num(v.contanti),
+        pos: num(v.pos),
+        altro: num(v.altro),
+        totale: tot,
+        scontrini: num(v.scontrini) || "",
+        note: v.note,
+        operatore: (UI.op || "").trim()
+      });
+      toast("Incasso salvato: " + eur.format(tot));
+    },
+    onDelete: x.id ? async () => {
+      if (!await ask("Eliminare l’incasso?", "L’incasso del " + fmtDate(x.data) + " verrà tolto dalle statistiche.", "Elimina", true)) return false;
+      await del("incassi", x.id);
+      return true;
+    } : null
+  });
+}
 
 let P = null;
 
@@ -2848,7 +2968,7 @@ async function saveProd(asCopy) {
 
 V.scadenziario = {
   mount(el) {
-    el.innerHTML = `<div class="head"><div><h1>Scadenziario pagamenti</h1><p>Fatture dei fornitori da pagare, con acconti e rimanenza.</p></div></div>\n    <div class="filters"><label class="f">Stato<select id="pagStato" data-f="pag.stato">${opt("dapagare", "Da pagare")}${opt("pagati", "Pagate")}${opt("tutte", "Tutte")}</select></label>${periodHtml("pag")}</div>\n    <div id="pagBody" style="display:flex;flex-direction:column;gap:16px"></div>`;
+    el.innerHTML = `<div class="head"><div><h1>Scadenziario pagamenti</h1><p>Fatture dei fornitori da pagare, con acconti e rimanenza.</p></div></div>\n    <div class="filters"><label class="f">Stato<select id="pagStato" data-f="pag.stato">${opt("dapagare", "Da pagare")}${opt("pagati", "Pagate")}${opt("tutte", "Tutte")}</select></label>\n    <label class="f">Vista<select id="pagVista" data-f="pag.vista">${opt("forn", "Per fornitore")}${opt("data", "Per scadenza")}</select></label>${periodHtml("pag")}</div>\n    <div id="pagBody" style="display:flex;flex-direction:column;gap:16px"></div>`;
   },
   update() {
     const rim = m => Math.max(0, num(m.pagaTot) - num(m.pagaAcc)), scadDate = m => m.pagaScad || m.data;
@@ -2861,10 +2981,26 @@ V.scadenziario = {
     const rg = range(UI.pag), f = UI.pag.stato;
     const rows = all.filter((m => inRange(scadDate(m), rg) && (f === "tutte" || (f === "pagati" ? rim(m) <= .01 : rim(m) > .01)))).sort(((a, b) => (rim(b) > .01) - (rim(a) > .01) || scadDate(a).localeCompare(scadDate(b))));
     let h = `<div class="tiles">\n      <div class="tile" data-s="${totDa ? "warn" : "good"}"><span>Da pagare in tutto</span><b class="num">${eur.format(totDa)}</b><small>${daPag.length} ${daPag.length === 1 ? "fattura aperta" : "fatture aperte"}</small></div>\n      <div class="tile" data-s="${scadute.length ? "bad" : "good"}"><span>Scadute</span><b class="num">${scadute.length}</b><small>${eur.format(scadute.reduce(((s, m) => s + rim(m)), 0))} da pagare</small></div>\n      <div class="tile" data-s="${vicine.length ? "warn" : "good"}"><span>In scadenza</span><b class="num">${vicine.length}</b><small>entro ${nf.format(avv)} giorni</small></div></div>`;
-    h += rows.length ? `<div class="list">${rows.map((m => {
+    const inv = m => {
       const t = num(m.pagaTot), a = num(m.pagaAcc), r = Math.max(0, t - a), pagata = r <= .01, pezzi = Math.round((m.righe || []).reduce(((s, x) => s + rowQty(x)), 0) * 1e4) / 1e4, g = daysBetween(today(), scadDate(m));
-      return `<div class="item"><span class="pill ${pagata ? "ok" : g < 0 ? "esaurito" : "basso"}">${pagata ? "Pagata" : g < 0 ? "Scaduta" : fmtDate(scadDate(m))}</span>\n        <span><span class="t">${esc(movTitle(m))}</span>${m.numero ? ' <span class="s">n. ' + esc(m.numero) + "</span>" : ""}<br><span class="s">Totale ${eur.format(t)} · acconto ${eur.format(a)}${pagata ? "" : " · <b>rimanenza " + eur.format(r) + "</b>"}${pezzi ? " · " + nf.format(pezzi) + " pezzi" : ""}</span></span>\n        <button class="btn small" type="button" data-act="pay-edit" data-id="${esc(m.id)}">Pagamento</button></div>`;
-    })).join("")}</div>` : `<div class="list"><div class="empty"><b>Nessuna fattura in questo elenco</b>Quando registri un carico, compila il Totale da pagare e l'eventuale acconto: la fattura compare qui con la rimanenza.</div></div>`;
+      return `<div class="item"><span class="pill ${pagata ? "ok" : g < 0 ? "esaurito" : "basso"}">${pagata ? "Pagata" : g < 0 ? "Scaduta" : fmtDate(scadDate(m))}</span>\n        <span><span class="t">${UI.pag.vista === "forn" ? "Fattura del " + fmtDate(m.data) : esc(movTitle(m))}</span>${m.numero ? ' <span class="s">n. ' + esc(m.numero) + "</span>" : ""}<br><span class="s">Totale ${eur.format(t)} · acconto ${eur.format(a)}${pagata ? "" : " · <b>rimanenza " + eur.format(r) + "</b>"}${pezzi ? " · " + nf.format(pezzi) + " pezzi" : ""}</span></span>\n        <button class="btn small" type="button" data-act="pay-edit" data-id="${esc(m.id)}">Pagamento</button></div>`;
+    };
+    const none = `<div class="list"><div class="empty"><b>Nessuna fattura in questo elenco</b>Quando registri un carico, compila il Totale da pagare e l'eventuale acconto: la fattura compare qui con la rimanenza.</div></div>`;
+    if (!rows.length) h += none; else if (UI.pag.vista === "forn") {
+      const g = new Map;
+      for (const m of rows) {
+        const k = movTitle(m);
+        if (!g.has(k)) g.set(k, []);
+        g.get(k).push(m);
+      }
+      h += [ ...g.entries() ].map((([k, ms]) => ({
+        k: k,
+        ms: ms,
+        tot: ms.reduce(((s, m) => s + num(m.pagaTot)), 0),
+        acc: ms.reduce(((s, m) => s + num(m.pagaAcc)), 0),
+        rim: ms.reduce(((s, m) => s + rim(m)), 0)
+      }))).sort(((a, b) => b.rim - a.rim || a.k.localeCompare(b.k))).map((x => `<div class="card"><h2>${esc(x.k)} <span class="s" style="font-weight:500">${x.ms.length} ${x.ms.length === 1 ? "fattura" : "fatture"}</span></h2>\n          <p class="note" style="margin:0 0 8px">Totale ${eur.format(x.tot)} · pagato ${eur.format(x.acc)} · <b>da pagare ${eur.format(x.rim)}</b></p><div class="list">${x.ms.map(inv).join("")}</div></div>`)).join("");
+    } else h += `<div class="list">${rows.map(inv).join("")}</div>`;
     $("#pagBody").innerHTML = h;
   }
 };
@@ -2915,7 +3051,7 @@ const SCHEDE = {
     t: "1 · Scheda controllo temperature",
     per: true,
     build: rg => ({
-      head: [ "Data", "Ora", "Turno", "Attrezzatura", "°C", "Limiti", "Esito", "Operatore" ],
+      head: [ "Data", "Ora", "Rilevazione", "Attrezzatura", "°C", "Limiti", "Esito", "Operatore" ],
       rows: S.temperature.filter((t => inRange(t.data, rg))).sort(((a, b) => (a.data + (a.ora || "")).localeCompare(b.data + (b.ora || "")))).map((t => [ fmtDate(t.data), t.ora || "", t.turno || "", t.attNome || "", n3(t.valore), tempRange(t), t.ok ? "In norma" : "FUORI NORMA", t.operatore || "" ]))
     })
   },
@@ -2961,14 +3097,16 @@ const SCHEDE = {
     per: true,
     build: rg => movRows("scarico", rg)
   },
-  vendite: {
-    t: "Vendite di cassa per prodotto",
+  incassi: {
+    t: "Incassi giornalieri",
     per: true,
     build: rg => {
-      const v = salesIn(rg), e2 = x => x.toFixed(2).replace(".", ",");
+      const e2 = x => num(x).toFixed(2).replace(".", ",");
+      const r = S.incassi.filter((x => inRange(x.data, rg))).sort(((a, b) => (a.data || "").localeCompare(b.data || "")));
+      const T = k => r.reduce(((t, x) => t + num(x[k])), 0);
       return {
-        head: [ "Prodotto", "Venduti", "Incasso EUR", "Costo stimato EUR", "Margine EUR" ],
-        rows: [ ...v.list.map((x => [ x.nome, n3(x.n), e2(x.incasso), e2(x.costo), e2(x.incasso - x.costo) ])), ...v.list.length ? [ [ "TOTALE", n3(v.n), e2(v.incasso), e2(v.costo), e2(v.incasso - v.costo) ] ] : [] ]
+        head: [ "Data", "Contanti EUR", "POS EUR", "Altro EUR", "Totale EUR", "Scontrini", "Note" ],
+        rows: [ ...r.map((x => [ fmtDate(x.data), e2(x.contanti), e2(x.pos), e2(x.altro), e2(x.totale), x.scontrini ? n3(x.scontrini) : "", x.note || "" ])), ...r.length ? [ [ "TOTALE", e2(T("contanti")), e2(T("pos")), e2(T("altro")), e2(T("totale")), T("scontrini") ? n3(T("scontrini")) : "", "" ] ] : [] ]
       };
     }
   },
@@ -3030,9 +3168,9 @@ SCHEDE.sedi = {
 
 function movRows(tipo, rg) {
   const rows = [];
-  for (const mv of S.movimenti.filter((m => m.tipo === tipo && !m.trasf && inRange(m.data, rg))).sort(((a, b) => (a.data || "").localeCompare(b.data || "")))) for (const r of mv.righe || []) rows.push([ fmtDate(mv.data), movTitle(mv), mv.numero || "", r.codice, r.nome, n3(r.qta), rowPz(r) > 1 ? n3(rowPz(r)) : "", n3(rowQty(r)) + " " + (r.unita || ""), ...tipo === "carico" ? [ r.lotto || "", fmtDate(r.scadenza), r.prezzo ? num(r.prezzo).toFixed(2).replace(".", ",") : "", r.prezzo ? (num(r.qta) * num(r.prezzo)).toFixed(2).replace(".", ",") : "" ] : [] ]);
+  for (const mv of S.movimenti.filter((m => m.tipo === tipo && !m.trasf && inRange(m.data, rg))).sort(((a, b) => (a.data || "").localeCompare(b.data || "")))) for (const r of mv.righe || []) rows.push([ fmtDate(mv.data), movTitle(mv), mv.numero || "", r.codice, r.nome, n3(r.qta), rowPz(r) > 1 ? n3(rowPz(r)) : "", n3(rowQty(r)) + " " + (r.unita || ""), ...tipo === "carico" ? [ r.lotto || "", fmtDate(r.scadenza), r.prezzo ? num(r.prezzo).toFixed(2).replace(".", ",") : "", r.prezzo ? rowVal(r).toFixed(2).replace(".", ",") : "" ] : [] ]);
   return {
-    head: [ "Data", tipo === "carico" ? "Fornitore" : "Causale", "N. doc.", "Codice", "Articolo", "Conf./q.tà", "Pz per conf.", "Totale pezzi", ...tipo === "carico" ? [ "Lotto", "Scadenza", "Prezzo EUR", "Totale EUR" ] : [] ],
+    head: [ "Data", tipo === "carico" ? "Fornitore" : "Causale", "N. doc.", "Codice", "Articolo", "Conf./q.tà", "Pz per conf.", "Totale pezzi", ...tipo === "carico" ? [ "Lotto", "Scadenza", "Prezzo pezzo EUR", "Totale EUR" ] : [] ],
     rows: rows
   };
 }
@@ -3334,13 +3472,13 @@ const ACT = {
     toast("Attrezzature create: controlla i limiti.");
   },
   "temp-save": async () => {
-    const day = UI.temp.giorno || today(), turno = UI.temp.turno, fuori = [];
+    const day = UI.temp.giorno || today(), turno = "settimanale", fuori = [];
     let n = 0;
     for (const inp of $$("#tBody [data-att]")) {
       if (!hasNum(inp.value)) continue;
       const a = S.attrezzature.find((x => x.id === inp.dataset.att));
       if (!a) continue;
-      const v = num(inp.value), old = tempOf(a.id, day, turno);
+      const v = num(inp.value), old = tempWeek(a.id, day);
       if (old && old.valore === v) continue;
       const ok = tempOk(a, v);
       await put("temperature", old ? old.id : newId(), {
@@ -3417,6 +3555,8 @@ const ACT = {
     UI.cas.cat = b.dataset.cat;
     refresh();
   },
+  "new-inc": () => openInc(),
+  "edit-inc": b => openInc(S.incassi.find((x => x.id === b.dataset.id))),
   "new-prod": () => openProd(),
   "edit-prod": b => openProd(S.prodotti.find((p => p.id === b.dataset.id))),
   "add-ing": () => {
